@@ -1,5 +1,7 @@
 # GPU Finder MCP server
 
+[![MCP Badge](https://lobehub.com/badge/mcp/gpufinder-mcp)](https://lobehub.com/mcp/gpufinder-mcp)
+
 <img src="https://raw.githubusercontent.com/gpufinder/mcp/main/assets/logo.png" alt="GPU Finder" width="72" align="right">
 
 Live cloud GPU prices, stock and price history across 30+ providers (hyperscalers, neoclouds and marketplaces), for
@@ -75,7 +77,7 @@ All tools are read-only.
 | `list_gpus` | GPU models tracked, with specs and price range |
 | `list_providers` | Providers with GPU counts and links |
 | `get_prices` | Per-provider offers for a GPU and node size (USD per hour) |
-| `get_market_snapshot` | Cheapest listed vs cheapest actually in stock |
+| `get_market_snapshot` | Cheapest listed offer and cheapest offer observed in stock at the last check |
 | `get_availability` | Observed stock by provider |
 | `get_price_history` | Up to 12 months of price history |
 | `get_data_status` | Data freshness per provider |
