@@ -85,6 +85,12 @@ All tools are read-only.
 
 Listing tools is free. Each data call uses one unit of your monthly allowance; `get_usage` uses none.
 
+## Rental prompt and pricing guide
+
+Choose `find_gpu_rental` in your MCP client and enter a GPU model and the number of GPUs per node. For example, enter `H100` and `8` to compare the cheapest listed eight-GPU node with the cheapest one recently observed in stock.
+
+Read `gpufinder://guides/pricing-and-stock` for an example of whole-node and per-GPU hourly prices and how to interpret stock observations. Opening the prompt or guide is free. Running the market snapshot uses one data unit.
+
 ## Environment variables
 
 | Variable | Purpose |

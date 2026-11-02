@@ -1,0 +1,441 @@
+{
+  "identifier": "gpufinder-mcp",
+  "name": "GPU Finder MCP server",
+  "version": "0.1.2",
+  "tools": [
+    {
+      "name": "list_gpus",
+      "title": "List GPU models",
+      "description": "List the GPU models GPU Finder tracks: canonical name and slug, VRAM, memory type, bandwidth, interconnect, provider and instance counts, and min/max hourly USD price. Returns canonical GPU identifiers and hardware specifications. Pages default to 20 rows, maximum 100; each page costs one data unit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "default": 20,
+                "description": "Rows per page, 1-100. Defaults to 20.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "cursor": {
+                "description": "nextCursor from the previous page. Reuse the same filters and limit.",
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "additionalProperties": false,
+            "description": "Pagination. Omit for the first page."
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "List GPU models",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "list_providers",
+      "title": "List GPU providers",
+      "description": "List GPU cloud providers: name and slug, GPU and instance counts, min/max hourly USD price, egress cost per GB and free egress allowance, website and GPU Finder links, and last update time. Returns canonical provider identifiers and provider-level summaries. Pages default to 20 rows, maximum 100; each page costs one data unit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "default": 20,
+                "description": "Rows per page, 1-100. Defaults to 20.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "cursor": {
+                "description": "nextCursor from the previous page. Reuse the same filters and limit.",
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "additionalProperties": false,
+            "description": "Pagination. Omit for the first page."
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "List GPU providers",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_prices",
+      "title": "Compare GPU prices",
+      "description": "List every provider offer for one GPU model and node size: provider, instance type, region, GPU count, on-demand and spot USD price per whole node hour, links and last update. Prices reflect collected data, not a live capacity guarantee. Pages default to 20 rows, maximum 100; each page costs one data unit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gpu": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "GPU model name, case-insensitive, e.g. \"H100\", \"RTX 4090\". See list_gpus."
+          },
+          "count": {
+            "default": 1,
+            "description": "GPUs per node. Prices are for the whole node. Defaults to 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "default": 20,
+                "description": "Rows per page, 1-100. Defaults to 20.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "cursor": {
+                "description": "nextCursor from the previous page. Reuse the same filters and limit.",
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "additionalProperties": false,
+            "description": "Pagination. Omit for the first page."
+          }
+        },
+        "required": [
+          "gpu"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Compare GPU prices",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_availability",
+      "title": "Check GPU availability",
+      "description": "Show day-by-day stock for one GPU model over the last seven days, per provider and node size: available configuration-hours versus known configuration-hours each day, summed across tracked instances. Optionally limit to one provider. Reports observed availability history, not provider uptime or launch guarantees. Days without observations are unknown, not zero. Pages default to 20 rows, maximum 100; each page costs one data unit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gpu": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "GPU model name, case-insensitive, e.g. \"H100\", \"RTX 4090\". See list_gpus."
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Provider name or slug, e.g. \"runpod\", \"lambda\". See list_providers."
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "default": 20,
+                "description": "Rows per page, 1-100. Defaults to 20.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "cursor": {
+                "description": "nextCursor from the previous page. Reuse the same filters and limit.",
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "additionalProperties": false,
+            "description": "Pagination. Omit for the first page."
+          }
+        },
+        "required": [
+          "gpu"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Check GPU availability",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_price_history",
+      "title": "View GPU price history",
+      "description": "Show how one GPU model's price changed month by month per provider: on-demand and spot USD per whole node hour for up to 12 UTC months. Pages default to 20 rows, maximum 100; each page costs one data unit. Reuse the same filters and page limit with nextCursor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gpu": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "GPU model name, case-insensitive, e.g. \"H100\", \"RTX 4090\". See list_gpus."
+          },
+          "count": {
+            "default": 1,
+            "description": "GPUs per node. Prices are for the whole node. Defaults to 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "UTC months of history per provider, 1-12. Defaults to 12."
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "default": 20,
+                "description": "Rows per page, 1-100. Defaults to 20.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "cursor": {
+                "description": "nextCursor from the previous page. Reuse the same filters and limit.",
+                "type": "string",
+                "maxLength": 512
+              }
+            },
+            "additionalProperties": false,
+            "description": "Pagination. Omit for the first page."
+          }
+        },
+        "required": [
+          "gpu"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "View GPU price history",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_data_status",
+      "title": "Check data freshness",
+      "description": "Report how fresh GPU Finder's data is: when price and availability collection last completed, and each provider's last success, last run, consecutive failures and last error. Includes timestamps for assessing data staleness. Costs one data unit; it is not an anonymous health check.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Check data freshness",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_market_snapshot",
+      "title": "Find the cheapest available GPU",
+      "description": "Check a GPU configuration once or in a client-scheduled availability watch: cheapest listed and freshly observed in-stock offers for one GPU model and exact GPU count, with whole-node/per-GPU hourly USD price, observation time, provider and region. Optional provider and exact provider-reported region filters run before regional aggregation and are echoed in filters. Compare snapshots in client-owned state; ignore timestamp-only changes. The server does not schedule checks or send notifications. One data unit per call; get_usage is free. Stock is not a launch guarantee.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "gpu": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "GPU model name, case-insensitive, e.g. \"H100\", \"RTX 4090\". See list_gpus."
+          },
+          "count": {
+            "default": 1,
+            "description": "GPUs per node. Prices are for the whole node. Defaults to 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Provider name or slug, e.g. \"runpod\", \"lambda\". See list_providers."
+          },
+          "region": {
+            "description": "Exact provider-reported region, case-insensitive (e.g. Japan or eu-north1). Obtain labels from get_prices. Not a broad Europe/Asia filter or a placement guarantee.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "gpu"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Find the cheapest available GPU",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_usage",
+      "title": "Check account usage",
+      "description": "Show this account's usage across REST and MCP: plan allowance, units used and remaining, and UTC reset times. Spends no monthly units and works after the monthly allowance is exhausted, but is still rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Check account usage",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "gpu:read"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "prompts": [
+    {
+      "name": "find_gpu_rental",
+      "title": "Find a GPU rental",
+      "description": "Compare the cheapest listed and recently observed in-stock offers for a GPU model and node size.",
+      "arguments": [
+        {
+          "name": "gpu",
+          "description": "GPU model name, case-insensitive, e.g. \"H100\", \"RTX 4090\". See list_gpus.",
+          "required": true
+        },
+        {
+          "name": "count",
+          "description": "GPUs per node, 1–10000. Defaults to 1.",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "name": "pricing-and-stock",
+      "title": "Reading GPU rental prices and stock",
+      "uri": "gpufinder://guides/pricing-and-stock",
+      "description": "Interpret whole-node and per-GPU rates, on-demand and spot pricing, and observed availability.",
+      "mimeType": "text/markdown"
+    }
+  ]
+}
