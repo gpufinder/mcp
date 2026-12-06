@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 const HELP = `gpufinder ${pkg.version} — live cloud GPU prices, stock and price history across 30+ providers.
 
 Usage:
-  npx -y gpufinder mcp      Start the GPU Finder MCP server over stdio (for Claude, Cursor, VS Code, Cline…)
+  npx -y gpufinder mcp      Show setup in a terminal, or serve MCP requests over piped stdin
   npx gpufinder --version   Print the version
 
 Environment:
@@ -33,15 +33,30 @@ async function main() {
     process.stdout.write(HELP)
     return
   }
-  // `gpufinder` with no argument starts the server when an MCP client launched it (stdin is a pipe).
-  const startServer = command === "mcp" || (command === undefined && !process.stdin.isTTY)
-  if (!startServer) {
-    process.stderr.write(command === undefined ? HELP : `Unknown command: ${command}\n\n${HELP}`)
-    process.exitCode = command === undefined ? 0 : 1
+  if (command !== undefined && command !== "mcp") {
+    process.stderr.write(`Unknown command: ${command}\n\n${HELP}`)
+    process.exitCode = 1
     return
   }
 
   const apiKey = process.env.GPUFINDER_API_KEY?.trim() || undefined
+  if (process.stdin.isTTY) {
+    const setup = apiKey
+      ? "GPUFINDER_API_KEY is set in this shell.\n  Configure your MCP client with this key using the setup guide below."
+      : "Get a free API key at https://gpufinder.dev/developers\n  Then choose Add to Cursor, Add to VS Code, or Copy Claude Code command."
+    process.stderr.write(`
+  GPU Finder  ·  MCP setup
+
+  Your MCP client starts this command when it needs GPU Finder.
+
+  ${setup}
+
+  Setup guide   https://gpufinder.dev/api#mcp
+  Try asking    “Where can I rent an H100 right now?”
+
+`)
+    return
+  }
   const debug = process.env.GPUFINDER_DEBUG === "1"
   if (!apiKey) {
     process.stderr.write(

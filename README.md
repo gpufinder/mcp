@@ -21,7 +21,8 @@ Create a free API key (60 data calls a month) at **https://gpufinder.dev/develop
 
 ## Install
 
-`npx -y gpufinder mcp` runs the server over stdio. Add it to your client:
+Run `npx -y gpufinder mcp` in a terminal for setup instructions. The command returns to the shell.
+Once configured, your MCP client launches the same command and sends requests over stdio.
 
 **Claude Desktop / Cursor / Cline / Windsurf** (`claude_desktop_config.json`, `.cursor/mcp.json`, …):
 
