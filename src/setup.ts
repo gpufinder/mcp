@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process"
 import { accessSync, constants } from "node:fs"
 import { delimiter, join } from "node:path"
 import { createInterface } from "node:readline"
+import { isDesktopEditorInstalled } from "./editors.js"
 import { DEFAULT_URL } from "./proxy.js"
 
 const GUIDE = "https://gpufinder.dev/api#mcp"
@@ -50,9 +51,9 @@ function describeAction(client: Client) {
 }
 
 async function chooseClients(selectAll: boolean): Promise<Client[] | undefined> {
-  const detected = CLIENTS.filter(client => client.bin && hasCommand(client.bin))
+  const detected = CLIENTS.filter(client => client.bin && (hasCommand(client.bin) || isDesktopEditorInstalled(client.bin)))
   if (selectAll && !detected.length) {
-    throw new Error("No supported client commands found on PATH. Run npx gpufinder setup to select an editor manually.")
+    throw new Error("No supported clients detected. Run npx gpufinder setup to select an editor manually.")
   }
   const rl = createInterface({ input: process.stdin, output: process.stderr })
   const lines = rl[Symbol.asyncIterator]()

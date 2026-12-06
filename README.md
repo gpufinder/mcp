@@ -25,8 +25,8 @@ npx gpufinder@latest setup
 
 Select one or more clients by number (for example, `1,3`), or press Enter for all detected clients.
 You can also run `npx gpufinder@latest setup --all` to go straight to the confirmation.
-The wizard detects Claude Code, Cursor, VS Code and Codex CLI by their commands on PATH. You can
-select Cursor or VS Code manually if their command is missing. Review the list and confirm once.
+The wizard checks PATH for Claude Code, Cursor, VS Code and Codex CLI. It also checks common macOS,
+Windows and Linux installation locations for Cursor and VS Code. Select an editor manually if it is installed elsewhere. Review the list and confirm once.
 Each CLI registers GPU Finder in its user configuration. Each editor opens its own install dialog.
 Sign in through your clients, then ask
 “Where can I rent an H100 right now?” For another client, choose **Other client** to open the setup guide.

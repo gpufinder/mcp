@@ -41,6 +41,15 @@ async function main() {
     return
   }
 
+  const args = process.argv.slice(3)
+  if (args.includes("--help") || args.includes("-h")) {
+    if (command === "setup") {
+      process.stdout.write("Usage: gpufinder setup [--all]\n\nChoose clients interactively. Use --all to review and confirm all detected clients together.\n")
+    } else {
+      process.stdout.write("Usage: gpufinder mcp\n\nYour MCP client launches this command and sends requests over stdin. Set GPUFINDER_API_KEY for tool calls. In a terminal, run gpufinder setup to connect a client.\n")
+    }
+    return
+  }
   const selectAll = command === "setup" && process.argv[3] === "--all"
   if (command === "setup" && process.argv.length > (selectAll ? 4 : 3)) {
     throw new Error("Usage: gpufinder setup [--all]")

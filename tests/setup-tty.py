@@ -71,12 +71,12 @@ printf '%s\\n' "$@" > "$SETUP_LOG"
     assert "already has" in run(dict(env, EXISTING="yes"), ["setup"], "4\ny\n")
     assert not log.exists()
 
-    # --all goes directly to one confirmation. In this PATH only the two CLIs are detected.
+    # Desktop editors may also be installed on the test host, independently of PATH.
     cancelled = run(env, ["setup", "--all"], "q\n")
     assert "cancelled" in cancelled and not log.exists()
     all_clients = run(env, ["setup", "--all"], "y\n")
     assert "Added to Claude Code" in all_clients and "Added to Codex" in all_clients
-    assert "Continue in Cursor" not in all_clients and all_clients.count("Continue?") == 1
+    assert all_clients.count("Continue?") == 1
     for choice in ("", "all"):
         output = run(env, ["setup"], choice + "\ny\n")
         assert "Added to Claude Code" in output and "Added to Codex" in output
@@ -94,8 +94,22 @@ printf '%s\\n' "$@" > "$SETUP_LOG"
     assert all_four.count("Continue?") == 1
     empty_path = root / "empty"
     empty_path.mkdir()
-    none = run(dict(env, PATH=str(empty_path)), ["setup", "--all"], "", expected_status=1)
-    assert "No supported client commands found" in none
+    manual = run(dict(env, PATH=str(empty_path)), ["setup"], "q\n")
+    if "·  detected" not in manual:
+        none = run(dict(env, PATH=str(empty_path)), ["setup", "--all"], "", expected_status=1)
+        assert "No supported clients detected" in none
+
+    for cmd in ("mcp", "setup"):
+        for flag in ("--help", "-h"):
+            for interactive in (True, False):
+                master, slave = pty.openpty()
+                try:
+                    help_result = subprocess.run([NODE, CLI, cmd, flag], stdin=slave if interactive else subprocess.DEVNULL,
+                                                 capture_output=True, env=env, timeout=4, check=True)
+                    assert f"Usage: gpufinder {cmd}".encode() in help_result.stdout and not help_result.stderr
+                finally:
+                    os.close(master)
+                    os.close(slave)
 
     missing_tty = subprocess.run([NODE, CLI, "setup"], input=b"", capture_output=True, env=env, timeout=5)
     assert missing_tty.returncode == 1 and not missing_tty.stdout and b"needs a terminal" in missing_tty.stderr
