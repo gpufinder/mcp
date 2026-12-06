@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: python3 tests/setup-tty.py
       - name: Smoke test against production (keyless)
         run: |
           printf '%s\n' \
