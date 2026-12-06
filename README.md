@@ -15,14 +15,27 @@ Ask your agent things like:
 
 The data comes from [GPU Finder](https://gpufinder.dev), which re-checks stock every hour.
 
-## Get a key
+## Interactive setup
 
-Create a free API key (60 data calls a month) at **https://gpufinder.dev/developers**. Paid plans add more calls.
+Run this in your terminal with Node.js 20 or newer:
 
-## Install
+```sh
+npx gpufinder@latest setup
+```
 
-Run `npx -y gpufinder mcp` in a terminal for setup instructions. The command returns to the shell.
-Once configured, your MCP client launches the same command and sends requests over stdio.
+Select one or more clients by number (for example, `1,3`), or press Enter for all detected clients.
+You can also run `npx gpufinder@latest setup --all` to go straight to the confirmation.
+The wizard checks PATH for Claude Code, Cursor, VS Code and Codex CLI. It also checks common macOS,
+Windows and Linux installation locations for Cursor and VS Code. Select an editor manually if it is installed elsewhere. Review the list and confirm once.
+Each CLI registers GPU Finder in its user configuration. Each editor opens its own install dialog.
+Sign in through your clients, then ask
+“Where can I rent an H100 right now?” For another client, choose **Other client** to open the setup guide.
+
+## Manual stdio setup
+
+Create a free API key at https://gpufinder.dev/developers. Configure your client to launch
+`npx -y gpufinder mcp` with `GPUFINDER_API_KEY`. With piped input this runs the stdio server.
+In a terminal, both the bare command and the `mcp` subcommand open the interactive wizard.
 
 **Claude Desktop / Cursor / Cline / Windsurf** (`claude_desktop_config.json`, `.cursor/mcp.json`, …):
 
