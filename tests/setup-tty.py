@@ -13,7 +13,7 @@ CLI = Path(__file__).resolve().parents[1] / "dist/cli.js"
 NODE = shutil.which("node")
 
 
-def run(env, args, answers):
+def run(env, args, answers, expected_status=0):
     master, slave = pty.openpty()
     try:
         with subprocess.Popen([NODE, CLI, *args], stdin=slave, stdout=subprocess.PIPE,
@@ -24,7 +24,7 @@ def run(env, args, answers):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 raise
-        assert proc.returncode == 0 and not out, (proc.returncode, out, err)
+        assert proc.returncode == expected_status and not out, (proc.returncode, out, err)
         return err.decode()
     finally:
         os.close(master)
@@ -38,6 +38,10 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ("claude", "codex", "open", "xdg-open"):
         shim = root / name
         shim.write_text("""#!/bin/sh
+if [ "${0##*/}" = claude ]; then
+    if [ "$CLAUDE_EXISTING" = yes ]; then echo "MCP server gpufinder already exists in user config" >&2; exit 1; fi
+    if [ "$CLAUDE_FAIL" = yes ]; then exit 1; fi
+fi
 if [ "$2" = get ]; then
     if [ "$EXISTING" = yes ]; then exit 0; fi
     echo "No MCP server named 'gpufinder' found." >&2
@@ -66,6 +70,32 @@ printf '%s\\n' "$@" > "$SETUP_LOG"
     log.unlink()
     assert "already has" in run(dict(env, EXISTING="yes"), ["setup"], "4\ny\n")
     assert not log.exists()
+
+    # --all goes directly to one confirmation. In this PATH only the two CLIs are detected.
+    cancelled = run(env, ["setup", "--all"], "q\n")
+    assert "cancelled" in cancelled and not log.exists()
+    all_clients = run(env, ["setup", "--all"], "y\n")
+    assert "Added to Claude Code" in all_clients and "Added to Codex" in all_clients
+    assert "Continue in Cursor" not in all_clients and all_clients.count("Continue?") == 1
+    for choice in ("", "all"):
+        output = run(env, ["setup"], choice + "\ny\n")
+        assert "Added to Claude Code" in output and "Added to Codex" in output
+    subset = run(env, ["setup"], "1,3,1\ny\n")
+    assert subset.count("Added to Claude Code") == 1 and "Continue in VS Code" in subset
+    assert "Added to Codex" not in subset and subset.count("Continue?") == 1
+    partial = run(dict(env, CLAUDE_FAIL="yes"), ["setup", "--all"], "y\n", expected_status=1)
+    assert "Claude Code could not finish" in partial and "Added to Codex" in partial
+    repeat = run(dict(env, CLAUDE_EXISTING="yes", EXISTING="yes"), ["setup", "--all"], "y\n")
+    assert repeat.count("already has") == 2
+    for name in ("cursor", "code"):
+        (root / name).symlink_to(root / "open")
+    all_four = run(env, ["setup", "--all"], "y\n")
+    assert all(text in all_four for text in ("Added to Claude Code", "Added to Codex", "Continue in Cursor", "Continue in VS Code"))
+    assert all_four.count("Continue?") == 1
+    empty_path = root / "empty"
+    empty_path.mkdir()
+    none = run(dict(env, PATH=str(empty_path)), ["setup", "--all"], "", expected_status=1)
+    assert "No supported client commands found" in none
 
     missing_tty = subprocess.run([NODE, CLI, "setup"], input=b"", capture_output=True, env=env, timeout=5)
     assert missing_tty.returncode == 1 and not missing_tty.stdout and b"needs a terminal" in missing_tty.stderr

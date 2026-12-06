@@ -32,7 +32,28 @@ function write(message: string) {
   process.stderr.write(message)
 }
 
-async function chooseClient(): Promise<Client | undefined> {
+function resolveSelection(choice: string, detected: Client[]): Client[] {
+  if (choice === "" || choice === "all") return detected
+  const selected = new Set<Client>()
+  for (const value of choice.split(",").map(token => token.trim())) {
+    const client = CLIENTS.find((item, i) => value === String(i + 1) || value === item.name.toLowerCase())
+    if (!client) return []
+    selected.add(client)
+  }
+  return [...selected]
+}
+
+function describeAction(client: Client) {
+  if (client.bin === "claude" || client.bin === "codex") return `Add GPU Finder to your ${client.name} user configuration`
+  if (client.bin) return `Open the GPU Finder install dialog in ${client.name}`
+  return "Open the setup guide in your browser"
+}
+
+async function chooseClients(selectAll: boolean): Promise<Client[] | undefined> {
+  const detected = CLIENTS.filter(client => client.bin && hasCommand(client.bin))
+  if (selectAll && !detected.length) {
+    throw new Error("No supported client commands found on PATH. Run npx gpufinder setup to select an editor manually.")
+  }
   const rl = createInterface({ input: process.stdin, output: process.stderr })
   const lines = rl[Symbol.asyncIterator]()
   rl.on("SIGINT", () => rl.close())
@@ -47,34 +68,35 @@ async function chooseClient(): Promise<Client | undefined> {
     const color = process.stderr.isTTY && process.env.NO_COLOR === undefined && process.env.TERM !== "dumb"
     const title = color ? "\x1b[1;36m◆  GPU Finder setup\x1b[0m" : "◆  GPU Finder setup"
     write(`\n${title}\n\n   Where would you like to use GPU Finder?\n\n`)
-    const suggested = CLIENTS.find(client => client.bin && hasCommand(client.bin))
     for (const [index, client] of CLIENTS.entries()) {
-      const detected = client.bin && hasCommand(client.bin) ? "  ·  detected" : ""
-      write(`   ${index + 1}  ${client.name}${detected}\n`)
+      write(`   ${index + 1}  ${client.name}${detected.includes(client) ? "  ·  detected" : ""}\n`)
     }
     write("\n")
+    let choice: string | undefined = selectAll ? "all" : undefined
     for (;;) {
-      const prompt = suggested ? `Enter for ${suggested.name}, 1–5 to choose, or q to quit` : "Choose 1–5, or q to quit"
-      const choice = await ask(`   ${prompt} › `)
-      if (choice === undefined || choice === "q") return
-      const client = choice === "" ? suggested : CLIENTS.find((item, i) => choice === String(i + 1) || choice === item.name.toLowerCase())
-      if (!client) {
-        write("   Enter the number beside your client.\n")
+      if (choice === undefined) {
+        const prompt = detected.length ? "Enter for all detected, or choose by number (e.g. 1,3)" : "Choose by number (e.g. 2,3)"
+        choice = await ask(`   ${prompt}, or q to quit › `)
+        if (choice === undefined || choice === "q") return
+      }
+      const selected = resolveSelection(choice, detected)
+      choice = undefined
+      if (!selected.length) {
+        write("   Enter one or more client numbers separated by commas.\n")
         continue
       }
-      if ((client.bin === "claude" || client.bin === "codex") && !hasCommand(client.bin)) {
-        write(`   Couldn’t find ${client.bin} on PATH. Choose another client or 5 for manual setup.\n`)
+      const missing = selected.find(client => (client.bin === "claude" || client.bin === "codex") && !detected.includes(client))
+      if (missing) {
+        write(`   Couldn’t find ${missing.bin} on PATH. Choose another client or 5 for manual setup.\n`)
         continue
       }
-      const action = client.bin === "claude" || client.bin === "codex"
-        ? `Add GPU Finder to your ${client.name} user configuration`
-        : client.bin ? `Open the GPU Finder install dialog in ${client.name}` : "Open the setup guide in your browser"
+      write("\n" + selected.map(client => `   • ${describeAction(client)}\n`).join(""))
       for (;;) {
-        const confirm = await ask(`   ${action}? [Y/n] › `)
+        const confirm = await ask("   Continue? [Y/n] › ")
         if (confirm === undefined || confirm === "q") return
-        if (confirm === "" || confirm === "yes" || confirm === "y") return client
+        if (confirm === "" || confirm === "yes" || confirm === "y") return selected
         if (confirm === "n" || confirm === "no") break
-        write("   Press Enter to continue, or type n to choose another client.\n")
+        write("   Press Enter to continue, or type n to change your selection.\n")
       }
     }
   } finally {
@@ -89,10 +111,10 @@ function openLink(url: string) {
 
 // Windows npm installs may expose the CLI as a .cmd shim. Only fixed CLI names
 // and arguments from this module are passed to cmd.exe.
-function runCli(bin: "claude" | "codex", args: string[], inspect = false) {
+function runCli(bin: "claude" | "codex", args: string[], captureOutput = false) {
   return spawnSync(bin, args, {
     shell: process.platform === "win32",
-    stdio: inspect ? "pipe" : [bin === "claude" ? "ignore" : "inherit", "inherit", "inherit"],
+    stdio: captureOutput ? "pipe" : "inherit",
     encoding: "utf8",
   })
 }
@@ -112,7 +134,18 @@ function install(client: Client) {
     const args = bin === "claude"
       ? ["mcp", "add", "--transport", "http", "--scope", "user", "gpufinder", url]
       : ["mcp", "add", "gpufinder", "--url", url]
-    const result = runCli(bin, args)
+    const result = runCli(bin, args, bin === "claude")
+    if (result.signal === "SIGINT" || result.status === 130) {
+      process.exitCode = 130
+      return "Setup interrupted."
+    }
+    if (bin === "claude" && result.status !== 0) {
+      const diagnostic = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim()
+      if (/MCP server gpufinder already exists in user config/i.test(diagnostic)) {
+        return "Claude Code already has a gpufinder entry. Use /mcp to review it."
+      }
+      if (diagnostic) write(diagnostic + "\n")
+    }
     if (result.status !== 0) throw new Error(`${client.name} could not finish setup. See the client output above or ${GUIDE}`)
     return bin === "claude"
       ? "Added to Claude Code. Open Claude Code and use /mcp to sign in to GPU Finder."
@@ -132,12 +165,20 @@ function install(client: Client) {
     : `Choose your client in the setup guide at ${GUIDE}.`
 }
 
-export async function runSetup() {
-  const client = await chooseClient()
-  if (!client) {
+export async function runSetup(selectAll: boolean) {
+  const clients = await chooseClients(selectAll)
+  if (!clients) {
     write("\n   Setup cancelled.\n")
     return
   }
-  const result = install(client)
-  write(`\n   ${result}\n\n   Once connected, ask “Where can I rent an H100 right now?”\n\n`)
+  for (const client of clients) {
+    try {
+      write(`\n   ${install(client)}\n`)
+      if (process.exitCode === 130) return
+    } catch (error) {
+      process.exitCode = 1
+      write(`\n   ${error instanceof Error ? error.message : String(error)}\n`)
+    }
+  }
+  if (!process.exitCode) write("\n   Once connected, ask “Where can I rent an H100 right now?”\n\n")
 }

@@ -23,8 +23,12 @@ Run this in your terminal with Node.js 20 or newer:
 npx gpufinder@latest setup
 ```
 
-Choose Claude Code, Cursor, VS Code or Codex CLI and confirm. The wizard registers GPU Finder through
-the selected CLI or opens the editor’s install dialog. Sign in through your client, then ask
+Select one or more clients by number (for example, `1,3`), or press Enter for all detected clients.
+You can also run `npx gpufinder@latest setup --all` to go straight to the confirmation.
+The wizard detects Claude Code, Cursor, VS Code and Codex CLI by their commands on PATH. You can
+select Cursor or VS Code manually if their command is missing. Review the list and confirm once.
+Each CLI registers GPU Finder in its user configuration. Each editor opens its own install dialog.
+Sign in through your clients, then ask
 “Where can I rent an H100 right now?” For another client, choose **Other client** to open the setup guide.
 
 ## Manual stdio setup

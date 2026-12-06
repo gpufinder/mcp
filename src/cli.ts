@@ -7,7 +7,8 @@ const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url),
 const HELP = `gpufinder ${pkg.version} — live cloud GPU prices, stock and price history across 30+ providers.
 
 Usage:
-  npx gpufinder setup       Connect GPU Finder to your AI client interactively
+  npx gpufinder setup       Choose one or more AI clients interactively
+  npx gpufinder setup --all Set up all detected clients with one confirmation
   npx -y gpufinder mcp      Run the stdio server when launched by an MCP client
   npx gpufinder --version   Print the version
 
@@ -40,9 +41,13 @@ async function main() {
     return
   }
 
+  const selectAll = command === "setup" && process.argv[3] === "--all"
+  if (command === "setup" && process.argv.length > (selectAll ? 4 : 3)) {
+    throw new Error("Usage: gpufinder setup [--all]")
+  }
   if (process.stdin.isTTY) {
     const { runSetup } = await import("./setup.js")
-    await runSetup()
+    await runSetup(selectAll)
     return
   }
   if (command === "setup") {
